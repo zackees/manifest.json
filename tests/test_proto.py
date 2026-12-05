@@ -97,7 +97,41 @@ def test_asset_field_numbers_stable() -> None:
         "yanked_reason": 11,
         "provides": 12,
         "contents_manifest": 13,
+        "key": 14,
+        "slices": 15,
     }
+
+
+def test_index_field_numbers_stable() -> None:
+    index = manifest_pb2.DESCRIPTOR.message_types_by_name["Index"]
+    by_name = {f.name: f.number for f in index.fields}
+    assert by_name == {
+        "kind": 1,
+        "schema_version": 2,
+        "tools": 3,
+        "schema": 4,
+        "serial": 5,
+        "mirrors": 6,
+    }
+
+
+def test_index_with_serial_and_mirrors_validates() -> None:
+    import jsonschema
+
+    from manifest_json import generate_json_schema
+
+    schema = generate_json_schema()
+    doc = {
+        "kind": "Index",
+        "schema_version": 1,
+        "serial": 3,
+        "mirrors": [{"id": "r2", "base_url": "https://example.invalid", "weight": 100}],
+        "tools": {},
+    }
+    validator = jsonschema.Draft202012Validator(
+        {**schema, "$ref": "#/$defs/Index"}
+    )
+    validator.validate(doc)
 
 
 def test_proto_message_roundtrip() -> None:
