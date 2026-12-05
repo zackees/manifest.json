@@ -69,6 +69,24 @@ message Asset {
   // lives in its own file so it doesn't bloat Catalogs or embedded
   // slices. Verifiable via Descriptor.sha256.
   Descriptor contents_manifest = 13;
+
+  // Optional backend-relative object key (URL-encoded as stored) for
+  // consumers that rebuild download URLs against `Index.mirrors[]`
+  // instead of trusting the absolute hosts in `urls`.
+  string key = 14;
+
+  // Optional per-target subsets of this archive, keyed by a producer-
+  // defined selector (e.g. a chip name). Lets a consumer fetch only the
+  // slice it needs; the whole asset remains the fallback.
+  map<string, AssetSlice> slices = 15;
+}
+
+// One independently downloadable subset of an Asset.
+message AssetSlice {
+  string url    = 1;
+  string sha256 = 2; // lowercase hex
+  uint64 size   = 3; // bytes
+  string format = 4; // e.g. "tar.zst"
 }
 
 // One chunk of a multi-part archive.
@@ -100,6 +118,18 @@ message Index {
   // Lets IDEs auto-validate and lets `jsonschema` self-resolve. Wire
   // identifier `schema`; JSON projection `$schema` (conventional).
   string schema                = 4 [json_name = "$schema"];
+  // Monotonic revision counter. Consumers holding a cached copy with a
+  // higher serial should treat a lower one as a stale/rolled-back read.
+  uint64 serial                = 5;
+  // Interchangeable storage backends that host the same object keys.
+  // Consumers try them by descending weight; weight 0 drains a backend.
+  repeated Mirror mirrors      = 6;
+}
+
+message Mirror {
+  string id       = 1;
+  string base_url = 2;
+  uint32 weight   = 3;
 }
 
 message ToolEntry {
